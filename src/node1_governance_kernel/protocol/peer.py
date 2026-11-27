@@ -5,6 +5,9 @@
 Linux:   SO_PEERCRED (pid, uid, gid) + SO_PEERSEC
 macOS:   LOCAL_PEERCRED (pid, uid, gid via struct xucred)
 Windows: PlatformNotSupportedError — daemon requires Linux/WSL2 or macOS.
+
+Fields that cannot be determined are returned as None (never 0,
+which is a valid privileged identity on Unix).
 """
 import socket
 import struct
@@ -15,13 +18,18 @@ class PlatformNotSupportedError(OSError):
     """Raised when peer credential extraction is not supported on this OS."""
 
 
-def peer_identity(conn: socket.socket) -> tuple:
+def peer_identity(
+    conn: socket.socket,
+) -> tuple[int | None, int, int | None, str]:
     """Extract (pid, uid, gid, selinux_label) from a Unix socket peer.
 
-    Returns (pid, uid, gid, label) where label may be empty if
-    SO_PEERSEC is not available or on non-Linux platforms.
+    Returns (pid, uid, gid, label) where:
+    - pid may be None when the OS does not expose it
+    - gid may be None when the OS does not expose it
+    - label may be empty if SO_PEERSEC is not available
 
     Raises PlatformNotSupportedError on Windows and other unsupported platforms.
+    Raises OSError if credential extraction fails.
     """
     platform = sys.platform
 
@@ -54,21 +62,38 @@ def _peer_identity_linux(conn: socket.socket) -> tuple:
     return pid, uid, gid, label
 
 
+_XUCRED_VERSION = 0
+_NGROUPS_MAX = 16
+# struct xucred: u_int cr_version, uid_t cr_uid, short cr_ngroups, gid_t cr_groups[16]
+_XUCRED_FMT = f"IIh{_NGROUPS_MAX}I"
+
+
 def _peer_identity_darwin(conn: socket.socket) -> tuple:
     LOCAL_PEERCRED = 0x001
-    XUCRED_FMT = "IIi"  # cr_version, cr_uid, cr_ngroups (simplified)
+
     try:
-        cred = conn.getsockopt(0, LOCAL_PEERCRED, struct.calcsize(XUCRED_FMT))
-        _version, uid, _ngroups = struct.unpack(XUCRED_FMT, cred[:struct.calcsize(XUCRED_FMT)])
+        buf_size = struct.calcsize(_XUCRED_FMT)
+        cred = conn.getsockopt(0, LOCAL_PEERCRED, buf_size)
     except OSError as e:
         raise OSError(f"LOCAL_PEERCRED failed: {e}") from e
 
-    pid = 0
+    header = struct.unpack_from("IIh", cred)
+    version, uid, ngroups = header
+
+    if version != _XUCRED_VERSION:
+        raise OSError(
+            f"Unsupported xucred version {version} (expected {_XUCRED_VERSION})"
+        )
+
+    gid: int | None = None
+    if ngroups > 0:
+        gid = struct.unpack_from("I", cred, struct.calcsize("IIh"))[0]
+
+    pid: int | None = None
     try:
-        pid = conn.getsockopt(0, 0x002, 4)  # LOCAL_PEERPID
-        pid = struct.unpack("i", pid if isinstance(pid, bytes) else pid.to_bytes(4, "little"))[0]
+        raw_pid = conn.getsockopt(0, 0x002, 4)  # LOCAL_PEERPID
+        pid = struct.unpack("i", raw_pid if isinstance(raw_pid, bytes) else raw_pid.to_bytes(4, "little"))[0]
     except (OSError, struct.error):
         pass
 
-    gid = 0  # xucred does not expose peer gid; set 0 to signal unknown
     return pid, uid, gid, ""

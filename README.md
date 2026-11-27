@@ -80,11 +80,11 @@ We run the full stack (schemas from this repo + the M2 sandbox/daemons, not yet 
 | Governance overhead P95 | 0.527s | Internal M2 sandbox |
 | False positive rate | 0.0% | Internal M2 sandbox |
 | AppArmor profiles | 4 (agent, broker, governance, audit) | Internal M2 sandbox |
-| IPC authentication | HMAC mutual auth (Ed25519 + nonce) | Internal M2 sandbox |
+| IPC authentication | Ed25519 signed-nonce challenge | Internal M2 sandbox |
 
 > **Note:** Only schema conformance is verifiable from this repo alone. The other metrics come from our internal M2 deployment (privilege-separated daemons + AppArmor MAC), which will be open-sourced in M3.
 
-The agent cannot `rm` the audit log or modify its own allowlist — enforced by Unix user separation and AppArmor MAC in the full deployment, not by the schemas alone.
+In the full deployment, an unprivileged agent process is prevented from modifying the audit log or its own allowlist — enforced by Unix user separation and AppArmor MAC (M2 daemons, not by the schemas alone).
 
 ## Project Roadmap
 
@@ -108,7 +108,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 What the full governance stack relies on (this repo provides the protocol layer; enforcement is in M2/M3):
 - Unix user separation (OS kernel enforcement)
 - `SO_PEERCRED` for caller authentication (protocol in this repo)
-- Ed25519 cryptographic signatures (M2 daemons, not yet open-sourced)
+- Ed25519 signed-nonce challenge authentication (M2 daemons, not yet open-sourced)
 - Append-only audit logs owned by daemon user (M2 daemons)
 
 What it does NOT rely on:
