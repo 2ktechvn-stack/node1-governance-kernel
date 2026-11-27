@@ -6,7 +6,6 @@ Linux:   SO_PEERCRED (pid, uid, gid) + SO_PEERSEC
 macOS:   LOCAL_PEERCRED (pid, uid, gid via struct xucred)
 Windows: PlatformNotSupportedError — daemon requires Linux/WSL2 or macOS.
 """
-import os
 import socket
 import struct
 import sys
@@ -61,8 +60,8 @@ def _peer_identity_darwin(conn: socket.socket) -> tuple:
     try:
         cred = conn.getsockopt(0, LOCAL_PEERCRED, struct.calcsize(XUCRED_FMT))
         _version, uid, _ngroups = struct.unpack(XUCRED_FMT, cred[:struct.calcsize(XUCRED_FMT)])
-    except OSError:
-        uid = 0
+    except OSError as e:
+        raise OSError(f"LOCAL_PEERCRED failed: {e}") from e
 
     pid = 0
     try:
@@ -71,5 +70,5 @@ def _peer_identity_darwin(conn: socket.socket) -> tuple:
     except (OSError, struct.error):
         pass
 
-    gid = os.getgid()
+    gid = 0  # xucred does not expose peer gid; set 0 to signal unknown
     return pid, uid, gid, ""

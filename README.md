@@ -71,18 +71,20 @@ python -m node1_governance_kernel.cli validate --schema task_packet my_task.json
 
 ## Internal Dogfooding
 
-We run this across our own AI operations:
+We run the full stack (schemas from this repo + the M2 sandbox/daemons, not yet open-sourced) across our own AI operations:
 
-| Metric | Value |
-|--------|-------|
-| Schema conformance | 25/25 PASS |
-| Red-team attacks blocked | 19/19 (M2) |
-| Governance overhead P95 | 0.527s |
-| False positive rate | 0.0% |
-| AppArmor profiles | 4 (agent, broker, governance, audit) |
-| IPC authentication | HMAC mutual auth (Ed25519 + nonce) |
+| Metric | Value | Source |
+|--------|-------|--------|
+| Schema conformance | 25/25 PASS | This repo (M1) |
+| Red-team attacks blocked | 19/19 | Internal M2 sandbox |
+| Governance overhead P95 | 0.527s | Internal M2 sandbox |
+| False positive rate | 0.0% | Internal M2 sandbox |
+| AppArmor profiles | 4 (agent, broker, governance, audit) | Internal M2 sandbox |
+| IPC authentication | HMAC mutual auth (Ed25519 + nonce) | Internal M2 sandbox |
 
-The agent cannot `rm` the audit log or modify its own allowlist — enforced by Unix user separation and AppArmor MAC, not by the schemas alone.
+> **Note:** Only schema conformance is verifiable from this repo alone. The other metrics come from our internal M2 deployment (privilege-separated daemons + AppArmor MAC), which will be open-sourced in M3.
+
+The agent cannot `rm` the audit log or modify its own allowlist — enforced by Unix user separation and AppArmor MAC in the full deployment, not by the schemas alone.
 
 ## Project Roadmap
 
@@ -103,11 +105,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 ## Security Model
 
-What the kernel relies on:
+What the full governance stack relies on (this repo provides the protocol layer; enforcement is in M2/M3):
 - Unix user separation (OS kernel enforcement)
-- `SO_PEERCRED` for caller authentication
-- Ed25519 cryptographic signatures
-- Append-only audit logs owned by daemon user
+- `SO_PEERCRED` for caller authentication (protocol in this repo)
+- Ed25519 cryptographic signatures (M2 daemons, not yet open-sourced)
+- Append-only audit logs owned by daemon user (M2 daemons)
 
 What it does NOT rely on:
 - AI agents following rules voluntarily
