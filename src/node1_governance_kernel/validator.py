@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Validate JSON documents against node1-governance-kernel schemas.
 
 Usage:
@@ -11,7 +12,7 @@ import sys
 from pathlib import Path
 
 try:
-    import jsonschema
+    import jsonschema  # noqa: F401
     from jsonschema import Draft202012Validator
 except ImportError:
     print("ERROR: jsonschema is required. Install with: pip install jsonschema", file=sys.stderr)
@@ -19,7 +20,7 @@ except ImportError:
 
 
 def load_json(path: str) -> dict:
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         return json.load(f)
 
 

@@ -40,5 +40,13 @@ Issues = "https://github.com/2ktechvn-stack/node1-governance-kernel/issues"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "SIM", "TRY", "BLE"]
+ignore = ["E501", "TRY003"]
+
+[tool.ruff.lint.per-file-ignores]
+"examples/**" = ["BLE001", "SIM102", "SIM117", "TRY003", "TRY004", "TRY300", "E402", "E501"]
+"src/node1_governance_kernel/validator.py" = ["BLE001"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

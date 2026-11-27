@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Cross-platform Unix peer credential extraction.
 
 Linux:   SO_PEERCRED (pid, uid, gid) + SO_PEERSEC

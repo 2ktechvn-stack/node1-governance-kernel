@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Claude Code MCP proxy guarded by the Node1 governance broker."""
 from __future__ import annotations
 
@@ -9,9 +10,10 @@ import os
 import socket
 import sys
 import uuid
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "src"))
@@ -27,7 +29,6 @@ except ImportError:  # mcp 1.x
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-
 
 DEFAULT_BROKER_SOCKET = "/run/node1/broker/broker.sock"
 DEFAULT_TIMEOUT_SECONDS = 5.0
@@ -97,7 +98,7 @@ class UnixBrokerClient:
             conn.connect(self.socket_path)
             send_frame(conn, request)
             return recv_frame(conn)
-        except (socket.timeout, TimeoutError) as exc:
+        except TimeoutError as exc:
             raise BrokerTimeoutError("broker admission timed out") from exc
         except OSError as exc:
             raise AdapterError(f"broker transport failed: {exc}") from exc
@@ -173,7 +174,7 @@ def _safe_for_hash(value: Any) -> dict[str, Any]:
     return {"_fallback": str(value)}
 
 
-def _safe_evidence_write(writer: "EvidenceWriter", manifest: dict[str, Any]) -> Path | str:
+def _safe_evidence_write(writer: EvidenceWriter, manifest: dict[str, Any]) -> Path | str:
     """Best-effort evidence write; returns path or error string."""
     try:
         return writer.write(manifest)

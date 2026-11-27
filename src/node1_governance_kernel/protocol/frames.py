@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Length-bounded newline-delimited JSON frames with directional HMAC.
 
 Every IPC message between broker, governance, and agent is a single JSON

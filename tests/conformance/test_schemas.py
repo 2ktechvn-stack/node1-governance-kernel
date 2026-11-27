@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Conformance tests for node1-governance-kernel JSON schemas.
 
 Validates that:
@@ -8,8 +9,9 @@ Validates that:
 4. Required fields are enforced
 """
 import json
-import pytest
 from pathlib import Path
+
+import pytest
 
 try:
     from jsonschema import Draft202012Validator, ValidationError
@@ -127,7 +129,7 @@ SCHEMAS = {
 
 def load_schema(name: str) -> dict:
     path = SCHEMA_DIR / name
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -136,7 +138,7 @@ class TestSchemaValidity:
 
     @pytest.mark.parametrize("schema_file", list(SCHEMA_DIR.glob("*.schema.json")))
     def test_schema_is_valid(self, schema_file):
-        with open(schema_file, "r", encoding="utf-8") as f:
+        with open(schema_file, encoding="utf-8") as f:
             schema = json.load(f)
         Draft202012Validator.check_schema(schema)
 

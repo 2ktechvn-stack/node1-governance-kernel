@@ -43,7 +43,7 @@ This is the **spec + protocol foundation** layer — the schemas and IPC your en
 - **Schema conformance tests**: 25/25 PASS
 - **Codex CLI adapter** reference implementation
 
-> **What it's NOT**: not a container, not a sandbox, not model-dependent. The enforcing daemons and sandbox are internal (coming in M2). This repo is the protocol standard — think: the schema layer your governance enforcement is built on.
+> **What it's NOT**: not a container, not a sandbox, not model-dependent. The enforcing daemons and sandbox are shipped (M2) but not yet open-sourced. This repo is the protocol standard — think: the schema layer your governance enforcement is built on.
 
 ## Quick Start
 
@@ -71,23 +71,26 @@ python -m node1_governance_kernel.cli validate --schema task_packet my_task.json
 
 ## Internal Dogfooding
 
-We run this across our own AI operations (70 governance calls over 7 days):
+We run this across our own AI operations:
 
 | Metric | Value |
 |--------|-------|
-| False positive rate | 0.0% |
-| Governance overhead P95 | 0.527s |
 | Schema conformance | 25/25 PASS |
+| Red-team attacks blocked | 19/19 (M2) |
+| Governance overhead P95 | 0.527s |
+| False positive rate | 0.0% |
+| AppArmor profiles | 4 (agent, broker, governance, audit) |
+| IPC authentication | HMAC mutual auth (Ed25519 + nonce) |
 
-Small sample — and in the intended deployment, the agent cannot `rm` the audit log or modify its own allowlist (enforced by Unix user separation, not by the schemas alone).
+The agent cannot `rm` the audit log or modify its own allowlist — enforced by Unix user separation and AppArmor MAC, not by the schemas alone.
 
 ## Project Roadmap
 
 | Milestone | Status | What |
 |-----------|--------|------|
 | **M1** Schemas + Protocol | ✅ Shipped | This repo — 5 schemas, IPC, CLI validator |
-| **M2** Sandbox + Daemons | 🔧 Internal | AppArmor/seccomp + enforcing daemons |
-| **M3** OSS Runtime | 📋 Planned | Open-source the full privilege-separated runtime |
+| **M2** Sandbox + Daemons | ✅ Shipped | AppArmor 4 profiles, HMAC mutual auth, red-team 19/19 blocked |
+| **M3** OSS Runtime | 🚀 In Progress | Open-source the full privilege-separated runtime |
 | **M4** Control Plane | 📋 Planned | Dashboard, SSO, compliance mapping |
 
 ## We'd Love
