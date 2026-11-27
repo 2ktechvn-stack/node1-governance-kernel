@@ -62,11 +62,11 @@ print(result)  # ValidationResult(valid=True, errors=[])
 Explore the schemas:
 
 ```bash
-# List all schemas
-python -m node1_governance_kernel.cli list-schemas
+# Validate all schemas compile
+node1-validate --all-schemas schemas/
 
-# Validate a file
-python -m node1_governance_kernel.cli validate --schema task_packet my_task.json
+# Validate a file against a schema
+node1-validate schemas/task_packet.schema.json my_task.json
 ```
 
 ## Internal Dogfooding
