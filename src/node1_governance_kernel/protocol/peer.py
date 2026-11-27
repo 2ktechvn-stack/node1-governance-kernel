@@ -9,6 +9,7 @@ Windows: PlatformNotSupportedError — daemon requires Linux/WSL2 or macOS.
 Fields that cannot be determined are returned as None (never 0,
 which is a valid privileged identity on Unix).
 """
+
 import socket
 import struct
 import sys
@@ -48,7 +49,9 @@ def peer_identity(
 def _peer_identity_linux(conn: socket.socket) -> tuple:
     SO_PEERCRED = getattr(socket, "SO_PEERCRED", 17)
     PEERCRED_FMT = "iII"  # pid_t, uid_t, gid_t
-    cred = conn.getsockopt(socket.SOL_SOCKET, SO_PEERCRED, struct.calcsize(PEERCRED_FMT))
+    cred = conn.getsockopt(
+        socket.SOL_SOCKET, SO_PEERCRED, struct.calcsize(PEERCRED_FMT)
+    )
     pid, uid, gid = struct.unpack(PEERCRED_FMT, cred)
 
     label = ""
@@ -87,12 +90,17 @@ def _peer_identity_darwin(conn: socket.socket) -> tuple:
 
     gid: int | None = None
     if ngroups > 0:
-        gid = struct.unpack_from("I", cred, struct.calcsize("IIh"))[0]
+        # cr_groups starts after padding: use the full format's layout
+        gid_offset = struct.calcsize(_XUCRED_FMT) - _NGROUPS_MAX * struct.calcsize("I")
+        gid = struct.unpack_from("I", cred, gid_offset)[0]
 
     pid: int | None = None
     try:
         raw_pid = conn.getsockopt(0, 0x002, 4)  # LOCAL_PEERPID
-        pid = struct.unpack("i", raw_pid if isinstance(raw_pid, bytes) else raw_pid.to_bytes(4, "little"))[0]
+        pid = struct.unpack(
+            "i",
+            raw_pid if isinstance(raw_pid, bytes) else raw_pid.to_bytes(4, "little"),
+        )[0]
     except (OSError, struct.error):
         pass
 

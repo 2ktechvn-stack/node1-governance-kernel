@@ -8,6 +8,7 @@ Validates that:
 3. Invalid documents are correctly rejected
 4. Required fields are enforced
 """
+
 import json
 from pathlib import Path
 
@@ -27,17 +28,17 @@ VALID_TASK_PACKET = {
     "scope": {
         "files": ["src/auth/login.py", "src/auth/session.py"],
         "description": "Security review of the authentication module",
-        "lanes": ["security"]
+        "lanes": ["security"],
     },
     "risk_class": "YELLOW",
     "risk_triggers": ["secret"],
     "acceptance_criteria": [
         "No P0 or P1 findings in review",
-        "All secrets use vault, not env vars"
+        "All secrets use vault, not env vars",
     ],
     "assigned_to": "reviewer-1",
     "review_required": True,
-    "created_at": "2026-10-15T14:30:00Z"
+    "created_at": "2026-10-15T14:30:00Z",
 }
 
 VALID_RISK_BOUNDARY = {
@@ -48,16 +49,16 @@ VALID_RISK_BOUNDARY = {
             "name": "secret",
             "trigger_patterns": ["*.env", "**/secrets/**", "**/*key*", "**/*token*"],
             "action": "BLOCK",
-            "exceptions": ["tests/fixtures/**"]
+            "exceptions": ["tests/fixtures/**"],
         },
         {
             "name": "delete",
             "trigger_patterns": ["rm -rf *", "DROP TABLE *", "DELETE FROM *"],
-            "action": "REQUIRE_APPROVAL"
-        }
+            "action": "REQUIRE_APPROVAL",
+        },
     ],
     "enforcement_level": "BROKER_SOFT",
-    "fallback_action": "BLOCK"
+    "fallback_action": "BLOCK",
 }
 
 VALID_PLAN_BASELINE = {
@@ -69,19 +70,19 @@ VALID_PLAN_BASELINE = {
             "step_number": 1,
             "description": "Create repo structure and LICENSE",
             "risk_class": "GREEN",
-            "estimated_duration": "1h"
+            "estimated_duration": "1h",
         },
         {
             "step_number": 2,
             "description": "Export clean code from M1+M2",
             "risk_class": "YELLOW",
             "estimated_duration": "3h",
-            "dependencies": [1]
-        }
+            "dependencies": [1],
+        },
     ],
     "content_sha256": "a" * 64,
     "approved_by": "project-lead",
-    "approved_at": "2026-11-15T10:00:00Z"
+    "approved_at": "2026-11-15T10:00:00Z",
 }
 
 VALID_EVIDENCE_MANIFEST = {
@@ -96,7 +97,7 @@ VALID_EVIDENCE_MANIFEST = {
     "admitted": True,
     "timestamp_start": "2026-10-15T14:30:00Z",
     "timestamp_end": "2026-10-15T14:30:01Z",
-    "verdict": "PASS"
+    "verdict": "PASS",
 }
 
 VALID_INDEPENDENCE_RECEIPT = {
@@ -109,13 +110,8 @@ VALID_INDEPENDENCE_RECEIPT = {
     "author_vendor": "vendor-a",
     "independence_verdict": "VERIFIED",
     "review_verdict": "PASS",
-    "findings": {
-        "p0_count": 0,
-        "p1_count": 0,
-        "p2_count": 0,
-        "details": []
-    },
-    "reviewed_at": "2026-10-15T16:00:00Z"
+    "findings": {"p0_count": 0, "p1_count": 0, "p2_count": 0, "details": []},
+    "reviewed_at": "2026-10-15T16:00:00Z",
 }
 
 SCHEMAS = {
@@ -123,7 +119,10 @@ SCHEMAS = {
     "risk_boundary": (VALID_RISK_BOUNDARY, "risk_boundary.schema.json"),
     "plan_baseline": (VALID_PLAN_BASELINE, "plan_baseline.schema.json"),
     "evidence_manifest": (VALID_EVIDENCE_MANIFEST, "evidence_manifest.schema.json"),
-    "independence_receipt": (VALID_INDEPENDENCE_RECEIPT, "independence_receipt.schema.json"),
+    "independence_receipt": (
+        VALID_INDEPENDENCE_RECEIPT,
+        "independence_receipt.schema.json",
+    ),
 }
 
 
@@ -178,7 +177,11 @@ class TestRequiredFields:
             Draft202012Validator(schema).validate(doc)
 
     def test_independence_receipt_missing_reviewer_vendor(self):
-        doc = {k: v for k, v in VALID_INDEPENDENCE_RECEIPT.items() if k != "reviewer_vendor"}
+        doc = {
+            k: v
+            for k, v in VALID_INDEPENDENCE_RECEIPT.items()
+            if k != "reviewer_vendor"
+        }
         schema = load_schema("independence_receipt.schema.json")
         with pytest.raises(ValidationError, match="reviewer_vendor"):
             Draft202012Validator(schema).validate(doc)

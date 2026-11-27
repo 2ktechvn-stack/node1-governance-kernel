@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Claude Code MCP proxy guarded by the Node1 governance broker."""
+
 from __future__ import annotations
 
 import argparse
@@ -22,9 +23,11 @@ from node1_governance_kernel.protocol.frames import canonical, recv_frame, send_
 
 try:  # mcp >= 2
     from mcp.server.mcpserver import MCPServer as MCPServerClass
+
     MCP_SDK_V2 = True
 except ImportError:  # mcp 1.x
     from mcp.server.fastmcp import FastMCP as MCPServerClass
+
     MCP_SDK_V2 = False
 
 from mcp import ClientSession, StdioServerParameters
@@ -74,10 +77,14 @@ def validate_broker_response(response: Any, expected_call_id: str) -> dict[str, 
         raise InvalidBrokerResponse("broker response call_id mismatch")
     if type(response.get("admitted")) is not bool:
         raise InvalidBrokerResponse("broker response admitted must be boolean")
-    if "governance_commitment" not in response or not isinstance(response["governance_commitment"], str):
+    if "governance_commitment" not in response or not isinstance(
+        response["governance_commitment"], str
+    ):
         raise InvalidBrokerResponse("missing or invalid governance_commitment")
     if response["admitted"] and not response["governance_commitment"].strip():
-        raise InvalidBrokerResponse("admitted response requires non-empty governance_commitment")
+        raise InvalidBrokerResponse(
+            "admitted response requires non-empty governance_commitment"
+        )
     if not response["admitted"]:
         if "reason" not in response or not isinstance(response["reason"], str):
             raise InvalidBrokerResponse("blocked response requires a string reason")
@@ -133,7 +140,9 @@ class EvidenceWriter:
             path = self.evidence_dir / f"{manifest['manifest_id']}.json"
             try:
                 with path.open("x", encoding="utf-8", newline="\n") as handle:
-                    json.dump(manifest, handle, sort_keys=True, indent=2, ensure_ascii=True)
+                    json.dump(
+                        manifest, handle, sort_keys=True, indent=2, ensure_ascii=True
+                    )
                     handle.write("\n")
                 return path
             except FileExistsError:
@@ -142,9 +151,16 @@ class EvidenceWriter:
 
 
 def build_manifest(
-    *, call_id: str, tool_name: str, tool_args: Mapping[str, Any],
-    request_data: Mapping[str, Any], output_data: Mapping[str, Any],
-    admitted: bool, commitment: str, verdict: str, timestamp_start: str,
+    *,
+    call_id: str,
+    tool_name: str,
+    tool_args: Mapping[str, Any],
+    request_data: Mapping[str, Any],
+    output_data: Mapping[str, Any],
+    admitted: bool,
+    commitment: str,
+    verdict: str,
+    timestamp_start: str,
 ) -> dict[str, Any]:
     return {
         "manifest_id": f"EVM-{uuid.uuid4().hex}",
@@ -174,12 +190,15 @@ def _safe_for_hash(value: Any) -> dict[str, Any]:
     return {"_fallback": str(value)}
 
 
-def _safe_evidence_write(writer: EvidenceWriter, manifest: dict[str, Any]) -> Path | str:
+def _safe_evidence_write(
+    writer: EvidenceWriter, manifest: dict[str, Any]
+) -> Path | str:
     """Best-effort evidence write; returns path or error string."""
     try:
         return writer.write(manifest)
     except Exception as exc:
         import sys
+
         print(f"EVIDENCE_WRITE_FAILED: {exc}", file=sys.stderr)
         return f"EVIDENCE_WRITE_FAILED: {exc}"
 
@@ -197,8 +216,13 @@ def model_to_json(value: Any) -> dict[str, Any]:
 class UpstreamMCPForwarder:
     """Open an upstream stdio MCP session for one admitted call."""
 
-    def __init__(self, command: str, args: list[str] | None = None,
-                 env: dict[str, str] | None = None, cwd: str | None = None):
+    def __init__(
+        self,
+        command: str,
+        args: list[str] | None = None,
+        env: dict[str, str] | None = None,
+        cwd: str | None = None,
+    ):
         if not command:
             raise ValueError("upstream MCP command is required")
         self.parameters = StdioServerParameters(
@@ -208,7 +232,9 @@ class UpstreamMCPForwarder:
             cwd=cwd,
         )
 
-    async def call_tool(self, tool_name: str, tool_args: dict[str, Any]) -> dict[str, Any]:
+    async def call_tool(
+        self, tool_name: str, tool_args: dict[str, Any]
+    ) -> dict[str, Any]:
         async with stdio_client(self.parameters) as (read_stream, write_stream):
             async with ClientSession(read_stream, write_stream) as session:
                 await session.initialize()
@@ -216,7 +242,9 @@ class UpstreamMCPForwarder:
 
 
 class MockToolForwarder:
-    async def call_tool(self, tool_name: str, tool_args: dict[str, Any]) -> dict[str, Any]:
+    async def call_tool(
+        self, tool_name: str, tool_args: dict[str, Any]
+    ) -> dict[str, Any]:
         return {
             "content": [{"type": "text", "text": f"mock forwarded {tool_name}"}],
             "isError": False,
@@ -230,8 +258,9 @@ class ClaudeCodeAdapter:
         self.forwarder = forwarder
         self.evidence_writer = evidence_writer
 
-    async def handle_tool_call(self, tool_name: str,
-                               tool_args: Mapping[str, Any]) -> dict[str, Any]:
+    async def handle_tool_call(
+        self, tool_name: str, tool_args: Mapping[str, Any]
+    ) -> dict[str, Any]:
         started = utc_now()
         call_id = f"claude-{uuid.uuid4().hex}"
         request: dict[str, Any] = {
@@ -314,12 +343,21 @@ def parse_json_string_map(name: str) -> dict[str, str] | None:
     return value
 
 
-def make_adapter(*, mock: bool = False, evidence_dir: Path | None = None,
-                 socket_path: str | None = None,
-                 timeout: float = DEFAULT_TIMEOUT_SECONDS) -> ClaudeCodeAdapter:
+def make_adapter(
+    *,
+    mock: bool = False,
+    evidence_dir: Path | None = None,
+    socket_path: str | None = None,
+    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+) -> ClaudeCodeAdapter:
     use_mock = mock or os.environ.get("NODE1_MOCK_BROKER") == "1"
-    broker = MockBrokerClient() if use_mock else UnixBrokerClient(
-        socket_path or os.environ.get("NODE1_BROKER_SOCKET", DEFAULT_BROKER_SOCKET), timeout
+    broker = (
+        MockBrokerClient()
+        if use_mock
+        else UnixBrokerClient(
+            socket_path or os.environ.get("NODE1_BROKER_SOCKET", DEFAULT_BROKER_SOCKET),
+            timeout,
+        )
     )
     if use_mock:
         forwarder = MockToolForwarder()
@@ -352,8 +390,7 @@ def build_mcp_server(adapter: ClaudeCodeAdapter) -> Any:
         tool_options["structured_output"] = False
 
     @server.tool(**tool_options)
-    async def governed_tool_call(tool_name: str,
-                                 tool_args: dict[str, Any]) -> str:
+    async def governed_tool_call(tool_name: str, tool_args: dict[str, Any]) -> str:
         """Admit a hash-bound tool call, forward it, and persist evidence."""
         result = await adapter.handle_tool_call(tool_name, tool_args)
         return json.dumps(result, sort_keys=True, ensure_ascii=True)
@@ -363,7 +400,9 @@ def build_mcp_server(adapter: ClaudeCodeAdapter) -> Any:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mock", action="store_true", help="use offline broker and forwarder")
+    parser.add_argument(
+        "--mock", action="store_true", help="use offline broker and forwarder"
+    )
     parser.add_argument("--socket", help="AF_UNIX broker socket path")
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS)
     parser.add_argument("--evidence-dir", type=Path)

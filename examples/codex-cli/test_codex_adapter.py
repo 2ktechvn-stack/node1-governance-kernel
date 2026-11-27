@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Integration tests for the runnable Codex CLI adapter."""
+
 from __future__ import annotations
 
 import importlib.util
@@ -12,7 +13,9 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SPEC = importlib.util.spec_from_file_location("codex_adapter", HERE / "codex_adapter.py")
+SPEC = importlib.util.spec_from_file_location(
+    "codex_adapter", HERE / "codex_adapter.py"
+)
 assert SPEC and SPEC.loader
 adapter_module = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(adapter_module)
@@ -59,12 +62,15 @@ class UnixBrokerFixture:
                 conn, _ = server.accept()
                 with conn:
                     self.request = recv_frame(conn)
-                    send_frame(conn, {
-                        "call_id": self.request["call_id"],
-                        "admitted": self.admitted,
-                        "governance_commitment": "unix-integration",
-                        "reason": "fixture block" if not self.admitted else "",
-                    })
+                    send_frame(
+                        conn,
+                        {
+                            "call_id": self.request["call_id"],
+                            "admitted": self.admitted,
+                            "governance_commitment": "unix-integration",
+                            "reason": "fixture block" if not self.admitted else "",
+                        },
+                    )
                 server.close()
             except Exception as exc:
                 self.error = exc
@@ -104,18 +110,18 @@ class CodexAdapterTests(unittest.TestCase):
 
     def test_block_is_recorded(self):
         with tempfile.TemporaryDirectory() as temp_dir:
-            result = self.make_adapter(FakeBroker(admitted=False), temp_dir).admit_tool_call(
-                "write_file", {"path": "locked"}
-            )
+            result = self.make_adapter(
+                FakeBroker(admitted=False), temp_dir
+            ).admit_tool_call("write_file", {"path": "locked"})
             self.assertFalse(result["admitted"])
             self.assertEqual(result["evidence_manifest"]["verdict"], "BLOCK")
             self.assertIn("policy denied", result["broker_response"]["reason"])
 
     def test_invalid_response_fails_closed_and_writes_evidence(self):
         with tempfile.TemporaryDirectory() as temp_dir:
-            result = self.make_adapter(FakeBroker(invalid=True), temp_dir).admit_tool_call(
-                "read_file", {"path": "x"}
-            )
+            result = self.make_adapter(
+                FakeBroker(invalid=True), temp_dir
+            ).admit_tool_call("read_file", {"path": "x"})
             self.assertFalse(result["admitted"])
             self.assertIn("call_id mismatch", result["error"])
             self.assertEqual(result["evidence_manifest"]["verdict"], "ERROR")
@@ -123,9 +129,9 @@ class CodexAdapterTests(unittest.TestCase):
 
     def test_timeout_fails_closed_and_writes_evidence(self):
         with tempfile.TemporaryDirectory() as temp_dir:
-            result = self.make_adapter(FakeBroker(timeout=True), temp_dir).admit_tool_call(
-                "read_file", {"path": "x"}
-            )
+            result = self.make_adapter(
+                FakeBroker(timeout=True), temp_dir
+            ).admit_tool_call("read_file", {"path": "x"})
             self.assertFalse(result["admitted"])
             self.assertIn("timeout", result["error"])
             self.assertEqual(result["evidence_manifest"]["verdict"], "ERROR")
@@ -138,14 +144,25 @@ class CodexAdapterTests(unittest.TestCase):
             )
             manifest = result["evidence_manifest"]
             required = {
-                "manifest_id", "version", "call_id", "agent_uid", "tool_name",
-                "input_sha256", "output_sha256", "governance_commitment",
-                "admitted", "timestamp_start", "timestamp_end", "verdict",
+                "manifest_id",
+                "version",
+                "call_id",
+                "agent_uid",
+                "tool_name",
+                "input_sha256",
+                "output_sha256",
+                "governance_commitment",
+                "admitted",
+                "timestamp_start",
+                "timestamp_end",
+                "verdict",
             }
             self.assertTrue(required.issubset(manifest))
             for field in ("tool_args_sha256", "input_sha256", "output_sha256"):
                 self.assertRegex(manifest[field], r"^[0-9a-f]{64}$")
-            self.assertEqual(manifest["tool_args_sha256"], adapter_module.sha256_json(args))
+            self.assertEqual(
+                manifest["tool_args_sha256"], adapter_module.sha256_json(args)
+            )
             on_disk = json.loads(Path(result["evidence_path"]).read_text("utf-8"))
             self.assertEqual(on_disk, manifest)
 

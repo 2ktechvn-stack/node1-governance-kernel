@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Integration tests for the Claude Code MCP adapter."""
+
 from __future__ import annotations
 
 import importlib.util
@@ -66,9 +67,9 @@ class ClaudeCodeAdapterTests(unittest.IsolatedAsyncioTestCase):
     async def test_admitted_call_is_forwarded_with_exact_arguments(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             forwarder = FakeForwarder()
-            result = await self.make_adapter(FakeBroker(), forwarder, temp_dir).handle_tool_call(
-                "read_file", {"path": "README.md"}
-            )
+            result = await self.make_adapter(
+                FakeBroker(), forwarder, temp_dir
+            ).handle_tool_call("read_file", {"path": "README.md"})
             self.assertEqual(result["status"], "forwarded")
             self.assertTrue(result["admitted"])
             self.assertEqual(forwarder.calls, [("read_file", {"path": "README.md"})])
@@ -125,7 +126,9 @@ class ClaudeCodeAdapterTests(unittest.IsolatedAsyncioTestCase):
             self.assertRegex(manifest["tool_args_sha256"], r"^[0-9a-f]{64}$")
             self.assertRegex(manifest["input_sha256"], r"^[0-9a-f]{64}$")
             self.assertRegex(manifest["output_sha256"], r"^[0-9a-f]{64}$")
-            self.assertEqual(manifest["tool_args_sha256"], adapter_module.sha256_json(args))
+            self.assertEqual(
+                manifest["tool_args_sha256"], adapter_module.sha256_json(args)
+            )
             self.assertEqual(
                 json.loads(Path(result["evidence_path"]).read_text("utf-8")), manifest
             )
@@ -150,16 +153,18 @@ class ClaudeCodeAdapterTests(unittest.IsolatedAsyncioTestCase):
                 {"tool_name": "read_file", "tool_args": {"path": "README.md"}},
             )
             normalized = adapter_module.model_to_json(result)
-            self.assertFalse(normalized.get("isError", normalized.get("is_error", False)))
+            self.assertFalse(
+                normalized.get("isError", normalized.get("is_error", False))
+            )
             self.assertEqual(len(list(Path(temp_dir).glob("EVM-*.json"))), 1)
 
     async def test_invalid_tool_name_never_reaches_broker_or_upstream(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             broker = FakeBroker()
             forwarder = FakeForwarder()
-            result = await self.make_adapter(broker, forwarder, temp_dir).handle_tool_call(
-                "", {}
-            )
+            result = await self.make_adapter(
+                broker, forwarder, temp_dir
+            ).handle_tool_call("", {})
             self.assertEqual(broker.requests, [])
             self.assertEqual(forwarder.calls, [])
             self.assertEqual(result["evidence_manifest"]["verdict"], "ERROR")

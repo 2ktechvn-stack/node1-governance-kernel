@@ -6,6 +6,7 @@ Every IPC message between broker, governance, and agent is a single JSON
 object terminated by newline, capped at MAX_FRAME bytes. Optional HMAC
 signing provides integrity verification between trust principals.
 """
+
 import hashlib
 import hmac
 import json

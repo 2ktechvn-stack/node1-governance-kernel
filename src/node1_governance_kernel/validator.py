@@ -6,6 +6,7 @@ Usage:
     python -m node1_governance_kernel.validator schemas/task_packet.schema.json my_packet.json
     python -m node1_governance_kernel.validator --all-schemas data/
 """
+
 import argparse
 import json
 import sys
@@ -15,7 +16,10 @@ try:
     import jsonschema  # noqa: F401
     from jsonschema import Draft202012Validator
 except ImportError:
-    print("ERROR: jsonschema is required. Install with: pip install jsonschema", file=sys.stderr)
+    print(
+        "ERROR: jsonschema is required. Install with: pip install jsonschema",
+        file=sys.stderr,
+    )
     sys.exit(1)
 
 
@@ -29,9 +33,13 @@ def validate_document(schema_path: str, document_path: str) -> list:
     schema = load_json(schema_path)
     document = load_json(document_path)
 
-    validator = Draft202012Validator(schema, format_checker=Draft202012Validator.FORMAT_CHECKER)
+    validator = Draft202012Validator(
+        schema, format_checker=Draft202012Validator.FORMAT_CHECKER
+    )
     errors = []
-    for error in sorted(validator.iter_errors(document), key=lambda e: list(e.absolute_path)):
+    for error in sorted(
+        validator.iter_errors(document), key=lambda e: list(e.absolute_path)
+    ):
         path = ".".join(str(p) for p in error.absolute_path) or "(root)"
         errors.append(f"  {path}: {error.message}")
     return errors
@@ -55,9 +63,15 @@ def validate_all_schemas(schema_dir: str, document_dir: str) -> dict:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Validate against node1-governance-kernel schemas")
-    parser.add_argument("--all-schemas", nargs="+", metavar="DIR",
-                        help="With one DIR: check all schemas compile. With two DIRs: validate docs in DIR2 against schemas in DIR1.")
+    parser = argparse.ArgumentParser(
+        description="Validate against node1-governance-kernel schemas"
+    )
+    parser.add_argument(
+        "--all-schemas",
+        nargs="+",
+        metavar="DIR",
+        help="With one DIR: check all schemas compile. With two DIRs: validate docs in DIR2 against schemas in DIR1.",
+    )
     parser.add_argument("schema", nargs="?", help="Path to JSON Schema file")
     parser.add_argument("document", nargs="?", help="Path to JSON document to validate")
     args = parser.parse_args()

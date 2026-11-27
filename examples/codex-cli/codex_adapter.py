@@ -6,6 +6,7 @@ The adapter sends a hash-bound admission request over AF_UNIX and writes one
 schema-compatible evidence manifest for every attempted call. Mock mode is
 offline-only and never claims that a real broker admitted an action.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -69,10 +70,14 @@ def validate_broker_response(response: Any, expected_call_id: str) -> dict[str, 
         raise InvalidBrokerResponse("broker response call_id mismatch")
     if type(response.get("admitted")) is not bool:
         raise InvalidBrokerResponse("broker response admitted must be boolean")
-    if "governance_commitment" not in response or not isinstance(response["governance_commitment"], str):
+    if "governance_commitment" not in response or not isinstance(
+        response["governance_commitment"], str
+    ):
         raise InvalidBrokerResponse("missing or invalid governance_commitment")
     if response["admitted"] and not response["governance_commitment"].strip():
-        raise InvalidBrokerResponse("admitted response requires non-empty governance_commitment")
+        raise InvalidBrokerResponse(
+            "admitted response requires non-empty governance_commitment"
+        )
     if not response["admitted"]:
         if "reason" not in response or not isinstance(response["reason"], str):
             raise InvalidBrokerResponse("blocked response requires a string reason")
@@ -132,7 +137,9 @@ class EvidenceWriter:
             path = self.evidence_dir / f"{manifest['manifest_id']}.json"
             try:
                 with path.open("x", encoding="utf-8", newline="\n") as handle:
-                    json.dump(manifest, handle, sort_keys=True, indent=2, ensure_ascii=True)
+                    json.dump(
+                        manifest, handle, sort_keys=True, indent=2, ensure_ascii=True
+                    )
                     handle.write("\n")
                 return path
             except FileExistsError:
@@ -141,9 +148,16 @@ class EvidenceWriter:
 
 
 def build_manifest(
-    *, call_id: str, tool_name: str, tool_args: Mapping[str, Any],
-    request_data: Mapping[str, Any], output_data: Mapping[str, Any],
-    admitted: bool, commitment: str, verdict: str, timestamp_start: str,
+    *,
+    call_id: str,
+    tool_name: str,
+    tool_args: Mapping[str, Any],
+    request_data: Mapping[str, Any],
+    output_data: Mapping[str, Any],
+    admitted: bool,
+    commitment: str,
+    verdict: str,
+    timestamp_start: str,
 ) -> dict[str, Any]:
     return {
         "manifest_id": f"EVM-{uuid.uuid4().hex}",
@@ -173,12 +187,15 @@ def _safe_for_hash(value: Any) -> dict[str, Any]:
     return {"_fallback": str(value)}
 
 
-def _safe_evidence_write(writer: EvidenceWriter, manifest: dict[str, Any]) -> Path | str:
+def _safe_evidence_write(
+    writer: EvidenceWriter, manifest: dict[str, Any]
+) -> Path | str:
     """Best-effort evidence write; returns path or error string."""
     try:
         return writer.write(manifest)
     except Exception as exc:
         import sys
+
         print(f"EVIDENCE_WRITE_FAILED: {exc}", file=sys.stderr)
         return f"EVIDENCE_WRITE_FAILED: {exc}"
 
@@ -188,7 +205,9 @@ class CodexAdapter:
         self.broker = broker
         self.evidence_writer = evidence_writer
 
-    def admit_tool_call(self, tool_name: str, tool_args: Mapping[str, Any]) -> dict[str, Any]:
+    def admit_tool_call(
+        self, tool_name: str, tool_args: Mapping[str, Any]
+    ) -> dict[str, Any]:
         started = utc_now()
         call_id = f"codex-{uuid.uuid4().hex}"
         request: dict[str, Any] = {
@@ -241,12 +260,21 @@ class CodexAdapter:
         return result
 
 
-def make_adapter(*, mock: bool = False, socket_path: str | None = None,
-                 timeout: float = DEFAULT_TIMEOUT_SECONDS,
-                 evidence_dir: Path | None = None) -> CodexAdapter:
+def make_adapter(
+    *,
+    mock: bool = False,
+    socket_path: str | None = None,
+    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    evidence_dir: Path | None = None,
+) -> CodexAdapter:
     use_mock = mock or os.environ.get("NODE1_MOCK_BROKER") == "1"
-    broker = MockBrokerClient() if use_mock else UnixBrokerClient(
-        socket_path or os.environ.get("NODE1_BROKER_SOCKET", DEFAULT_BROKER_SOCKET), timeout
+    broker = (
+        MockBrokerClient()
+        if use_mock
+        else UnixBrokerClient(
+            socket_path or os.environ.get("NODE1_BROKER_SOCKET", DEFAULT_BROKER_SOCKET),
+            timeout,
+        )
     )
     writer = EvidenceWriter(
         evidence_dir
@@ -264,12 +292,16 @@ def parse_json_object(raw: str) -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mock", action="store_true", help="use deterministic offline broker")
+    parser.add_argument(
+        "--mock", action="store_true", help="use deterministic offline broker"
+    )
     parser.add_argument("--socket", help="AF_UNIX broker socket path")
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS)
     parser.add_argument("--evidence-dir", type=Path)
     parser.add_argument("--tool", default="read_file")
-    parser.add_argument("--args", type=parse_json_object, default={"path": "src/main.py"})
+    parser.add_argument(
+        "--args", type=parse_json_object, default={"path": "src/main.py"}
+    )
     args = parser.parse_args(argv)
 
     result = make_adapter(
