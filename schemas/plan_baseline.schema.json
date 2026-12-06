@@ -27,7 +27,7 @@
           "description": { "type": "string" },
           "risk_class": {
             "type": "string",
-            "enum": ["GREEN", "YELLOW", "RED"]
+            "enum": ["GREEN", "YELLOW", "ORANGE", "RED"]
           },
           "estimated_duration": { "type": "string" },
           "dependencies": {

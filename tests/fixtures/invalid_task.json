@@ -1,0 +1,11 @@
+{
+  "packet_id": "DEMO-002",
+  "version": "1.0",
+  "title": "Add a unit test for the login helper",
+  "scope": {
+    "files": ["tests/test_login.py"],
+    "description": "Write one unit test for the login helper; touch no other file."
+  },
+  "risk_class": "PURPLE",
+  "created_at": "2026-12-02T09:00:00Z"
+}

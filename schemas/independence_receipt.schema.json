@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://node1.ai/schemas/independence_receipt/v1",
   "title": "Independence Receipt",
-  "description": "Proof that a review came from a verified-independent reviewer.",
+  "description": "Structured declaration of a review and its independence classification. It records what the declarer states; it does not itself verify independence. Contributor and session checks are out of this schema.",
   "type": "object",
   "required": [
     "receipt_id", "version", "artifact_sha256", "reviewer_id",
@@ -40,7 +40,7 @@
     "independence_verdict": {
       "type": "string",
       "enum": ["VERIFIED", "PARTIAL", "UNVERIFIED"],
-      "description": "VERIFIED=different vendor from author, PARTIAL=same vendor different instance, UNVERIFIED=same instance or self-review"
+      "description": "VERIFIED=declared different vendor from author (vendor diversity only, not proof of no contribution), PARTIAL=same vendor different instance, UNVERIFIED=same instance or self-review"
     },
     "review_verdict": {
       "type": "string",

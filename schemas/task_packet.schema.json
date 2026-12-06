@@ -43,8 +43,8 @@
     },
     "risk_class": {
       "type": "string",
-      "enum": ["GREEN", "YELLOW", "RED"],
-      "description": "GREEN=no risk boundary touch, YELLOW=near boundary, RED=requires human approval"
+      "enum": ["GREEN", "YELLOW", "ORANGE", "RED"],
+      "description": "GREEN=no risk boundary touch, YELLOW=near boundary, ORANGE=elevated risk (prior reviewer sign-off before execution), RED=requires human approval"
     },
     "risk_triggers": {
       "type": "array",

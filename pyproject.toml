@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "node1-governance-kernel"
-version = "0.1.0"
+version = "0.1.1"
 description = "Governance protocol schemas and IPC for AI agent fleets — the spec layer that privilege separation, tool allowlisting, and audit enforcement are built on."
 readme = "README.md"
 license = {text = "Apache-2.0"}
@@ -28,8 +28,8 @@ classifiers = [
 node1-validate = "node1_governance_kernel.validator:main"
 
 [project.optional-dependencies]
-validator = ["jsonschema>=4.20"]
-test = ["pytest>=7.0", "pytest-cov>=4.0", "jsonschema>=4.20"]
+validator = ["jsonschema[format-nongpl]>=4.20"]
+test = ["pytest>=7.0", "pytest-cov>=4.0", "jsonschema[format-nongpl]>=4.20"]
 
 [project.urls]
 Homepage = "https://github.com/2ktechvn-stack/node1-governance-kernel"
@@ -39,6 +39,9 @@ Issues = "https://github.com/2ktechvn-stack/node1-governance-kernel/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+node1_governance_kernel = ["schemas/*.json"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "SIM", "TRY", "BLE"]

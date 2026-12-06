@@ -47,27 +47,47 @@ This is the **spec + protocol foundation** layer — the schemas and IPC your en
 
 ## Quick Start
 
-```bash
-pip install node1-governance-kernel
-```
-
-```python
-from node1_governance_kernel import validator
-
-# Validate a task packet against the schema
-result = validator.validate_packet("my_task.json")
-print(result)  # ValidationResult(valid=True, errors=[])
-```
-
-Explore the schemas:
+This checks the **structure** of a governance document (schema validation). It does not block an agent at runtime; runtime enforcement is the separate M2 layer.
 
 ```bash
-# Validate all schemas compile
-node1-validate --all-schemas schemas/
-
-# Validate a file against a schema
-node1-validate schemas/task_packet.schema.json my_task.json
+pip install "node1-governance-kernel[validator]==0.1.1"
+node1-validate --version
 ```
+
+The five schemas ship inside the package, so you can refer to them by name: `task_packet`, `risk_boundary`, `plan_baseline`, `evidence_manifest`, `independence_receipt`.
+
+Save a valid packet as `valid_task.json`:
+
+```json
+{
+  "packet_id": "DEMO-001",
+  "version": "1.0",
+  "title": "Add a unit test for the login helper",
+  "scope": {
+    "files": ["tests/test_login.py"],
+    "description": "Write one unit test for the login helper; touch no other file."
+  },
+  "risk_class": "GREEN",
+  "acceptance_criteria": ["The new test passes", "No other file changed"],
+  "created_at": "2026-12-02T09:00:00Z"
+}
+```
+
+```bash
+node1-validate task_packet valid_task.json
+# PASS: document is valid          (exit code 0)
+```
+
+Now break it: set `"risk_class": "PURPLE"` and delete the `acceptance_criteria` line, save as `invalid_task.json`:
+
+```bash
+node1-validate task_packet invalid_task.json
+# FAIL: 2 validation error(s):      (exit code 1)
+#   (root): 'acceptance_criteria' is a required property
+#   risk_class: 'PURPLE' is not one of ['GREEN', 'YELLOW', 'ORANGE', 'RED']
+```
+
+Exit codes: `0` valid, `1` invalid, `2` usage error (missing file, bad JSON, unknown schema name).
 
 ## Internal Dogfooding
 
