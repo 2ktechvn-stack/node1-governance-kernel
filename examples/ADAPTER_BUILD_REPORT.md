@@ -1,3 +1,5 @@
+> Internal build notes. Results were obtained against mocks; no broker is included.
+
 # BÁO CÁO BUILD HAI ADAPTER EXAMPLE — 2026-11-16
 
 ## TÓM TẮT NHANH CHO CHỦ TỊCH

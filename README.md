@@ -1,56 +1,36 @@
 <p align="center">
-  <img src="docs/node1-logo.png" alt="Node1 AI — Governance Kernel" width="400">
+  <img src="https://raw.githubusercontent.com/2ktechvn-stack/node1-governance-kernel/master/docs/node1-logo.png" alt="Node1 Governance Kernel" width="400">
 </p>
 
 # Node1 Governance Kernel
 
-**Your AI agent can delete its own audit log. This fixes that.**
+**Schemas and a validator for writing down what an AI coding agent may do. Early stage: nothing in this repository blocks an agent at runtime.**
 
-[![PyPI](https://img.shields.io/pypi/v/node1-governance-kernel)](https://pypi.org/project/node1-governance-kernel/)
-[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/conformance-25%2F25%20PASS-brightgreen)]()
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](https://github.com/2ktechvn-stack/node1-governance-kernel/blob/master/LICENSE)
 
-## The Problem
+## What is in this repository
 
-AI coding agents (Claude Code, Codex CLI, Cursor) enforce safety rules inside the model's own context. A long conversation, a prompt injection, or a misrouted tool call can bypass every rule — because **the rules and the agent share the same address space**.
+- Five JSON schemas: task packet, risk boundary, plan baseline, evidence manifest, independence receipt
+- A command-line validator that checks a document against one of those schemas
+- Two small protocol modules: length-bounded JSON frames with optional HMAC, and Unix peer credential lookup (Linux, macOS)
+- Example client adapters for Claude Code (MCP) and Codex CLI. They ask a broker for permission, and **no broker is included**: you can only run them against their offline mock, or against a compatible broker that you supply separately
+- Tests
 
-When you run multiple AI sessions on real operations, "the AI promised to follow the rules" is not a security model.
+## What is not here
 
-## The Fix: Move Enforcement to the OS
+- No broker, no daemon, no sandbox, no AppArmor profiles
+- No enforcement: nothing in this package stops an agent from doing anything
+- No audit log protection
+- No compliance certification
 
-Three Unix users. The agent never talks to governance directly.
-
-```
-  ┌──────────┐       ┌──────────┐       ┌──────────────┐
-  │  Agent   │──────▶│  Broker  │──────▶│  Governance   │
-  │ (your AI)│ Unix  │(mediates)│ Unix  │(admits/blocks)│
-  └──────────┘socket └──────────┘socket └──────────────┘
-                        │
-                  SO_PEERCRED
-                (Broker verifies
-                 caller identity)
-```
-
-The broker checks `SO_PEERCRED` on every connection — **the OS kernel verifies who is calling, not the application**. In the intended deployment, the agent account cannot modify governance files, touch the audit log, or change its own allowlist — enforced by Unix DAC, not application logic.
-
-## What's in This Repo
-
-This is the **spec + protocol foundation** layer — the schemas and IPC your enforcement stack is built on:
-
-- **5 JSON schemas**: task packets, risk boundaries, plan baselines, evidence manifests, independence receipts
-- **IPC protocol** with length-bounded frames
-- **CLI validator** for offline conformance checking
-- **Schema conformance tests**: 25/25 PASS
-- **Codex CLI adapter** reference implementation
-
-> **What it's NOT**: not a container, not a sandbox, not model-dependent. The enforcing daemons and sandbox are shipped (M2) but not yet open-sourced. This repo is the protocol standard — think: the schema layer your governance enforcement is built on.
+[docs/THREAT_MODEL.md](https://github.com/2ktechvn-stack/node1-governance-kernel/blob/master/docs/THREAT_MODEL.md) describes an intended design that is not released.
 
 ## Quick Start
 
-This checks the **structure** of a governance document (schema validation). It does not block an agent at runtime; runtime enforcement is the separate M2 layer.
+This checks the **structure** of a governance document (schema validation). It does not block, sandbox or monitor an agent.
 
 ```bash
-pip install "node1-governance-kernel[validator]==0.1.1"
+pip install "node1-governance-kernel[validator]==0.1.2"
 node1-validate --version
 ```
 
@@ -89,59 +69,18 @@ node1-validate task_packet invalid_task.json
 
 Exit codes: `0` valid, `1` invalid, `2` usage error (missing file, bad JSON, unknown schema name).
 
-## Internal Dogfooding
+## Design direction (not released)
 
-We run the full stack (schemas from this repo + the M2 sandbox/daemons, not yet open-sourced) across our own AI operations:
+We think limits on agents should be enforced outside the agent's own context, for example by operating-system user separation with a broker that admits or refuses each action. This repository does not do that. Do not rely on it for protection.
 
-| Metric | Value | Source |
-|--------|-------|--------|
-| Schema conformance | 25/25 PASS | This repo (M1) |
-| Red-team attacks blocked | 19/19 | Internal M2 sandbox |
-| Governance overhead P95 | 0.527s | Internal M2 sandbox |
-| False positive rate | 0.0% | Internal M2 sandbox |
-| AppArmor profiles | 4 (agent, broker, governance, audit) | Internal M2 sandbox |
-| IPC authentication | Ed25519 signed-nonce challenge | Internal M2 sandbox |
+## Feedback
 
-> **Note:** Only schema conformance is verifiable from this repo alone. The other metrics come from our internal M2 deployment (privilege-separated daemons + AppArmor MAC), which will be open-sourced in M3.
+We would like to hear where the schemas do not fit your workflow, and which edge cases the validator gets wrong. See [CONTRIBUTING.md](https://github.com/2ktechvn-stack/node1-governance-kernel/blob/master/CONTRIBUTING.md).
 
-In the full deployment, an unprivileged agent process is prevented from modifying the audit log or its own allowlist — enforced by Unix user separation and AppArmor MAC (M2 daemons, not by the schemas alone).
+## Security reports
 
-## Project Roadmap
-
-| Milestone | Status | What |
-|-----------|--------|------|
-| **M1** Schemas + Protocol | ✅ Shipped | This repo — 5 schemas, IPC, CLI validator |
-| **M2** Sandbox + Daemons | ✅ Shipped | AppArmor 4 profiles, HMAC mutual auth, red-team 19/19 blocked |
-| **M3** OSS Runtime | 🚀 In Progress | Open-source the full privilege-separated runtime |
-| **M4** Control Plane | 📋 Planned | Dashboard, SSO, compliance mapping |
-
-## We'd Love
-
-- **Feedback** on admission policies and schema design
-- **Adapter contributions** — LangChain, CrewAI, Ollama setups
-- **Bug reports** and schema edge cases
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
-
-## Security Model
-
-What the full governance stack relies on (this repo provides the protocol layer; enforcement is in M2/M3):
-- Unix user separation (OS kernel enforcement)
-- `SO_PEERCRED` for caller authentication (protocol in this repo)
-- Ed25519 signed-nonce challenge authentication (M2 daemons, not yet open-sourced)
-- Append-only audit logs owned by daemon user (M2 daemons)
-
-What it does NOT rely on:
-- AI agents following rules voluntarily
-- Prompt engineering or system prompts
-- Trust in any single AI vendor
+Please do not open a public issue. Use ["Report a vulnerability"](https://github.com/2ktechvn-stack/node1-governance-kernel/security/advisories/new) on the repository's Security tab.
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE).
-
-## About
-
-Built by [Node1 AI](https://node1.ai) 🇻🇳 — governance infrastructure for AI agent operations.
-
-GitHub: [2ktechvn-stack/node1-governance-kernel](https://github.com/2ktechvn-stack/node1-governance-kernel)
+Apache License 2.0, see [LICENSE](https://github.com/2ktechvn-stack/node1-governance-kernel/blob/master/LICENSE).

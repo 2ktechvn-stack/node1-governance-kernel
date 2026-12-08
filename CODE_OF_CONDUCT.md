@@ -59,8 +59,9 @@ representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the community leaders responsible for enforcement at
-**oss@node1.ai**.
+reported privately to the community leaders responsible for enforcement through
+"Report a vulnerability" on the repository's Security tab, with the title
+"Conduct report". This is a temporary channel until a dedicated address exists.
 
 All complaints will be reviewed and investigated promptly and fairly.
 

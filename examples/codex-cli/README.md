@@ -1,3 +1,5 @@
+> No broker is included in this repository. Only mock mode works out of the box, and the mock is not a security control.
+
 # Codex CLI Adapter
 
 Runnable AF_UNIX client for the Node1 governance broker. Every attempted tool

@@ -1,68 +1,25 @@
-# Threat Model
+# Threat model: design notes for a system that is not released
 
-## Trust Principals
+Nothing in this document protects you today. The repository contains schemas, a validator, two protocol helper modules and example client adapters. The published package contains the schemas, the validator and the protocol modules, not the examples. Neither contains a broker, a daemon or a sandbox, and neither stops an agent from doing anything.
 
-| Principal | Unix User | Trust Level | Can Access |
-|-----------|-----------|-------------|------------|
-| Agent | `node1-agent` | Untrusted | Workspace files (via broker), broker socket |
-| Broker | `node1-broker` | Semi-trusted | Agent socket, governance socket, workspace files |
-| Governance | `node1-governance` | Trusted | Audit log, evidence store, governance socket |
+## The idea being explored
 
-## Threat Categories
+A coding agent would run under its own operating-system account. A separate broker, under another account, would decide whether each action is allowed. A third account would keep the record of decisions. This is only a design idea: no code in this repository implements the account separation, the broker or the record.
 
-### T1: Agent Bypasses Broker
+## Threats such a design would have to handle
 
-**Attack**: Agent directly accesses files, network, or governance without going through the broker.
+| Threat | A possible approach, not implemented here |
+|---|---|
+| The agent goes around the broker | Operating-system confinement of the agent account |
+| The agent pretends to be the broker | Socket permissions plus a peer credential check |
+| The agent alters the record | Record owned by an account the agent cannot write as |
+| Path traversal through brokered file access | Resolve paths and check them against the workspace, with care for check-then-use races |
+| Flooding or oversized messages | Connection limits and a maximum frame size |
+| The agent gains another account's rights | Hardened service settings |
 
-**Mitigation**: AppArmor profile confines agent to workspace read + broker socket only. No raw network, no direct file write outside workspace, no `execve` of arbitrary binaries.
+## What the published code does cover
 
-### T2: Agent Impersonates Broker
+- `protocol/frames.py` limits frame size and can add and check an HMAC integrity tag using a shared key
+- `protocol/peer.py` reads the credentials of the other end of a Unix socket on Linux and macOS
 
-**Attack**: Agent connects to governance socket pretending to be the broker.
-
-**Mitigation**: Governance socket is `0660` owned by `node1-governance:node1-governance-ipc`. Only the broker user (member of `node1-governance-ipc` group) can connect. Agent user is NOT in this group. `SO_PEERCRED` verifies the UID on every connection.
-
-### T3: Agent Modifies Audit Log
-
-**Attack**: Agent deletes or alters evidence manifests to hide actions.
-
-**Mitigation**: Evidence store is owned by `node1-governance` user. Agent has no write access. Broker writes evidence through governance daemon only.
-
-### T4: Path Traversal
-
-**Attack**: Agent requests `../../etc/shadow` through broker's file read.
-
-**Mitigation**: Broker resolves all paths with `os.path.realpath()` + `os.path.commonpath()` check against workspace root. Symlinks are resolved before the check.
-
-**Known gap (M4)**: TOCTOU race between `realpath()` and `open()` — an attacker could swap a symlink between the two calls. Mitigation planned for M4: `O_NOFOLLOW` + `/proc/self/fd` pattern.
-
-### T5: Denial of Service
-
-**Attack**: Agent floods broker with connections to exhaust resources.
-
-**Mitigation**: Broker enforces `MAX_CONCURRENT = 32` connections via semaphore. Excess connections receive `OVERLOADED` response. Socket has `settimeout(30)` to prevent hanging connections.
-
-### T6: Frame Injection
-
-**Attack**: Agent sends oversized or pipelined frames to confuse broker.
-
-**Mitigation**: Protocol enforces `MAX_FRAME = 65536` bytes. Pipelined frames (multiple objects in one connection) are rejected. Only JSON objects (not arrays or primitives) are accepted.
-
-### T7: Privilege Escalation via systemd
-
-**Attack**: Agent manipulates systemd to gain broker or governance privileges.
-
-**Mitigation**: Agent has no access to systemd control socket. Service files use `ProtectSystem=strict`, `ProtectHome=yes`, `NoNewPrivileges=yes`.
-
-## Out of Scope (This Version)
-
-- **Network-level attacks**: the kernel assumes a single-machine deployment; network isolation is the deployer's responsibility
-- **Kernel exploits**: if the attacker has a Linux kernel exploit, OS-level isolation is moot
-- **Supply chain attacks on Python**: the governance daemon trusts its own Python interpreter
-- **Side-channel attacks**: timing attacks on HMAC are mitigated by `hmac.compare_digest`, but other side channels are not addressed
-
-## Residual Risks
-
-1. **TOCTOU in path resolution** (T4) — planned fix in M4
-2. **WSL2 test mode** — `NODE1_TEST_MODE=1` relaxes UID checks; production deployments must never set this
-3. **Python interpreter trust** — governance daemon assumes its Python is not tampered with
+These are building blocks. Using them does not by itself make a system secure.

@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "node1-governance-kernel"
-version = "0.1.1"
-description = "Governance protocol schemas and IPC for AI agent fleets — the spec layer that privilege separation, tool allowlisting, and audit enforcement are built on."
+version = "0.1.2"
+description = "JSON schemas and a validator for AI coding agent governance documents. No runtime enforcement."
 readme = "README.md"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.10"
 authors = [
-    {name = "Node1 AI", email = "oss@node1.ai"}
+    {name = "Node1 AI"}
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -33,7 +33,7 @@ test = ["pytest>=7.0", "pytest-cov>=4.0", "jsonschema[format-nongpl]>=4.20"]
 
 [project.urls]
 Homepage = "https://github.com/2ktechvn-stack/node1-governance-kernel"
-Documentation = "https://github.com/2ktechvn-stack/node1-governance-kernel/tree/main/docs"
+Documentation = "https://github.com/2ktechvn-stack/node1-governance-kernel/tree/master/docs"
 Repository = "https://github.com/2ktechvn-stack/node1-governance-kernel"
 Issues = "https://github.com/2ktechvn-stack/node1-governance-kernel/issues"
 

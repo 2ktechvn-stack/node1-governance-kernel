@@ -1,6 +1,6 @@
 # Contributing to node1-governance-kernel
 
-Thank you for your interest in contributing! This project aims to make AI agent governance enforceable at the OS level.
+Thank you for your interest in contributing! This project aims to describe AI agent governance in a checkable form; OS-level enforcement is a design goal, not released and not present in this repository.
 
 ## Getting Started
 
@@ -13,7 +13,6 @@ Thank you for your interest in contributing! This project aims to make AI agent 
 
 ### High Priority
 - **Adapter implementations**: Cursor, Aider, Continue, and other AI coding agents
-- **Windows sandbox**: AppContainer equivalent of the Linux AppArmor profiles
 - **Conformance tests**: edge cases, adversarial inputs, boundary conditions
 
 ### Medium Priority
@@ -29,7 +28,7 @@ Thank you for your interest in contributing! This project aims to make AI agent 
 
 ## Submitting Changes
 
-1. Create a branch from `main`
+1. Create a branch from `master`
 2. Make your changes
 3. Ensure all conformance tests pass
 4. Submit a pull request with:
@@ -47,7 +46,7 @@ Schema changes require extra care:
 
 ## Security Issues
 
-If you discover a security vulnerability, please report it privately. Do NOT open a public issue. Contact: security@node1.ai
+If you discover a security vulnerability, please report it privately. Do NOT open a public issue. Use "Report a vulnerability" on the Security tab.
 
 ## License
 

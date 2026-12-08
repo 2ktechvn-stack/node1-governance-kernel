@@ -16,7 +16,7 @@
 
 **Do not open a public issue for security vulnerabilities.**
 
-Email **security@node1.ai** with:
+Use "Report a vulnerability" on this repository's Security tab and include:
 - Description of the vulnerability
 - Steps to reproduce
 - Potential impact

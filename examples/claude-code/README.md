@@ -1,3 +1,5 @@
+> No broker is included in this repository. Only mock mode works out of the box, and the mock is not a security control.
+
 # Claude Code MCP Adapter
 
 Runnable MCP proxy for Claude Code. Claude calls one MCP tool,
