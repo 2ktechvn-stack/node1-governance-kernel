@@ -1,4 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
 """CLI contract: 0 valid, 1 invalid document, 2 usage/input error."""
+
 import json
 import subprocess
 import sys
@@ -13,7 +15,9 @@ PKT = HERE / "tests" / "fixtures"
 def run(*args, cwd=None):
     return subprocess.run(
         [sys.executable, "-m", "node1_governance_kernel.validator", *args],
-        capture_output=True, text=True, cwd=cwd,
+        capture_output=True,
+        text=True,
+        cwd=cwd,
     )
 
 
@@ -65,20 +69,29 @@ def test_local_file_cannot_shadow_packaged_name(tmp_path):
     assert r.returncode == 0
 
 
-@pytest.mark.parametrize("name", [
-    "task_packet", "risk_boundary", "plan_baseline",
-    "evidence_manifest", "independence_receipt",
-])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "task_packet",
+        "risk_boundary",
+        "plan_baseline",
+        "evidence_manifest",
+        "independence_receipt",
+    ],
+)
 def test_all_five_packaged_schemas_are_valid_json_schemas(name, tmp_path):
     from jsonschema import Draft202012Validator
+
     from node1_governance_kernel.validator import load_json, packaged_schema_path
+
     p = packaged_schema_path(name)
     assert p is not None
     Draft202012Validator.check_schema(load_json(str(p)))
 
 
 def test_all_schemas_empty_doc_dir_exit_2(tmp_path):
-    (tmp_path / "s").mkdir(); (tmp_path / "d").mkdir()
+    (tmp_path / "s").mkdir()
+    (tmp_path / "d").mkdir()
     r = run("--all-schemas", str(tmp_path / "s"), str(tmp_path / "d"))
     assert r.returncode == 2
 
@@ -98,7 +111,8 @@ def test_all_schemas_one_dir_broken_schema_is_fail_exit_1(tmp_path):
 
 def test_all_schemas_two_dirs_bad_json_exit_2(tmp_path):
     s, d = tmp_path / "s", tmp_path / "d"
-    s.mkdir(); d.mkdir()
+    s.mkdir()
+    d.mkdir()
     (s / "task_packet.schema.json").write_text("{bad", encoding="utf-8")
     (d / "task_packet_1.json").write_text("{}", encoding="utf-8")
     assert run("--all-schemas", str(s), str(d)).returncode == 2
@@ -106,7 +120,8 @@ def test_all_schemas_two_dirs_bad_json_exit_2(tmp_path):
 
 def test_all_schemas_two_dirs_bad_utf8_doc_exit_2(tmp_path):
     s, d = tmp_path / "s", tmp_path / "d"
-    s.mkdir(); d.mkdir()
+    s.mkdir()
+    d.mkdir()
     (s / "task_packet.schema.json").write_text("{}", encoding="utf-8")
     (d / "task_packet_1.json").write_bytes(bytes([0xFF, 0xFE, 0x00, 0x7B]))
     assert run("--all-schemas", str(s), str(d)).returncode == 2
@@ -114,14 +129,18 @@ def test_all_schemas_two_dirs_bad_utf8_doc_exit_2(tmp_path):
 
 def test_all_schemas_two_dirs_unmatched_doc_is_fail_exit_1(tmp_path):
     s, d = tmp_path / "s", tmp_path / "d"
-    s.mkdir(); d.mkdir()
+    s.mkdir()
+    d.mkdir()
     (s / "task_packet.schema.json").write_text("{}", encoding="utf-8")
     (d / "other.json").write_text("{}", encoding="utf-8")
     assert run("--all-schemas", str(s), str(d)).returncode == 1
 
 
 def test_all_schemas_three_dirs_rejected_exit_2(tmp_path):
-    assert run("--all-schemas", str(tmp_path), str(tmp_path), str(tmp_path)).returncode == 2
+    assert (
+        run("--all-schemas", str(tmp_path), str(tmp_path), str(tmp_path)).returncode
+        == 2
+    )
 
 
 def _dirs(tmp_path):
@@ -155,7 +174,9 @@ def test_all_schemas_two_dirs_empty_schema_dir_with_docs_exit_2(tmp_path):
 
 def test_all_schemas_overlapping_names_longest_match_wins(tmp_path):
     s, d = _dirs(tmp_path)
-    (s / "task.schema.json").write_text(json.dumps({"type": "string"}), encoding="utf-8")
+    (s / "task.schema.json").write_text(
+        json.dumps({"type": "string"}), encoding="utf-8"
+    )
     (s / "task_packet.schema.json").write_text("{}", encoding="utf-8")
     (d / "task_packet_1.json").write_text("{}", encoding="utf-8")
     r = run("--all-schemas", str(s), str(d))
@@ -219,7 +240,9 @@ def test_all_schemas_two_dirs_duplicate_key_doc_exit_2(tmp_path):
 
 
 def test_all_schemas_one_dir_duplicate_key_schema_exit_2(tmp_path):
-    (tmp_path / "x.schema.json").write_text('{"type": "object", "type": "string"}', encoding="utf-8")
+    (tmp_path / "x.schema.json").write_text(
+        '{"type": "object", "type": "string"}', encoding="utf-8"
+    )
     assert run("--all-schemas", str(tmp_path)).returncode == 2
 
 

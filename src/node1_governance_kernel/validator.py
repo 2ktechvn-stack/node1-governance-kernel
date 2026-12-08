@@ -123,7 +123,8 @@ def validate_all_schemas(schema_dir: str, document_dir: str) -> dict:
     if not document_dir.is_dir():
         raise NotADirectoryError(f"not a directory: {document_dir}")
     schema_files = {
-        p.name[: -len(".schema.json")]: p for p in sorted(schema_dir.glob("*.schema.json"))
+        p.name[: -len(".schema.json")]: p
+        for p in sorted(schema_dir.glob("*.schema.json"))
     }
     if not schema_files:
         raise FileNotFoundError(f"no schema files found in {schema_dir}")
@@ -182,10 +183,15 @@ def main():
                 try:
                     loaded.append((schema_path, load_json(str(schema_path))))
                 except json.JSONDecodeError as e:
-                    print(f"ERROR: {schema_path.name} is not valid JSON: {e}", file=sys.stderr)
+                    print(
+                        f"ERROR: {schema_path.name} is not valid JSON: {e}",
+                        file=sys.stderr,
+                    )
                     sys.exit(2)
                 except (OSError, UnicodeDecodeError) as e:
-                    print(f"ERROR: cannot read {schema_path.name}: {e}", file=sys.stderr)
+                    print(
+                        f"ERROR: cannot read {schema_path.name}: {e}", file=sys.stderr
+                    )
                     sys.exit(2)
             any_fail = False
             for schema_path, schema in loaded:

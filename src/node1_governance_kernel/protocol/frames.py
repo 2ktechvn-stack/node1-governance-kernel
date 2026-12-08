@@ -37,7 +37,7 @@ def _check_json_domain(value) -> None:
         if isinstance(item, dict):
             for key, child in item.items():
                 if not isinstance(key, str):
-                    raise ValueError("object keys must be strings")
+                    raise ValueError("object keys must be strings")  # noqa: TRY004 - callers rely on ValueError
                 stack.append((child, depth + 1))
         elif isinstance(item, list):
             stack.extend((child, depth + 1) for child in item)
@@ -58,11 +58,15 @@ def canonical(value: dict) -> bytes:
     silently coerced, so signed bytes always mean what the caller passed.
     """
     if not isinstance(value, dict):
-        raise ValueError("object required")
+        raise ValueError("object required")  # noqa: TRY004 - callers rely on ValueError
     _check_json_domain(value)
     try:
         return json.dumps(
-            value, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False
+            value,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=True,
+            allow_nan=False,
         ).encode("ascii")
     except RecursionError:
         raise ValueError("JSON nested too deeply") from None

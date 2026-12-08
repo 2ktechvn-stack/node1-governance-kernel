@@ -1,4 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
 """Smoke tests for the protocol modules shipped in the wheel."""
+
 import socket
 import sys
 
@@ -96,7 +98,7 @@ def test_second_frame_in_separate_chunk_is_rejected():
 
 
 def test_single_frame_split_across_chunks_is_accepted():
-    sock = _ChunkedSock([b'{"a":', b'1}\n'])
+    sock = _ChunkedSock([b'{"a":', b"1}\n"])
     assert frames.recv_frame(sock) == {"a": 1}
 
 
@@ -159,7 +161,22 @@ def test_deeply_nested_frame_is_value_error_not_crash():
         b.close()
 
 
-@pytest.mark.parametrize("sig", ["é", "é" * 64, "", "zz" * 32, "A" * 64, "a" * 63, "a" * 65, None, 123, b"a" * 64, ["a"] * 64])
+@pytest.mark.parametrize(
+    "sig",
+    [
+        "é",
+        "é" * 64,
+        "",
+        "zz" * 32,
+        "A" * 64,
+        "a" * 63,
+        "a" * 65,
+        None,
+        123,
+        b"a" * 64,
+        ["a"] * 64,
+    ],
+)
 def test_verify_returns_false_for_malformed_signature(sig):
     assert frames.verify(b"k" * 32, {"a": 1}, sig) is False
 
@@ -206,15 +223,29 @@ def test_recv_frame_invalid_utf8_is_value_error():
         b.close()
 
 
-@pytest.mark.parametrize("bad", [
-    {1: "x"}, {"nested": {1: "x"}}, {None: "x"}, {True: "x"}, {1.5: "x"},
-    {"a": (1, 2)}, {"a": {1, 2}}, {"a": object()}, {"a": [{2: "y"}]}, {"a": b"x"},
-])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {1: "x"},
+        {"nested": {1: "x"}},
+        {None: "x"},
+        {True: "x"},
+        {1.5: "x"},
+        {"a": (1, 2)},
+        {"a": {1, 2}},
+        {"a": object()},
+        {"a": [{2: "y"}]},
+        {"a": b"x"},
+    ],
+)
 def test_non_json_domain_values_are_rejected_consistently(bad):
     a, b = socket.socketpair()
     try:
-        for fn in (lambda: frames.canonical(bad), lambda: frames.sign(b"k" * 32, bad),
-                   lambda: frames.send_frame(a, bad)):
+        for fn in (
+            lambda: frames.canonical(bad),
+            lambda: frames.sign(b"k" * 32, bad),
+            lambda: frames.send_frame(a, bad),
+        ):
             with pytest.raises(ValueError):
                 fn()
         assert frames.verify(b"k" * 32, bad, "0" * 64) is False
@@ -259,7 +290,7 @@ def _recv_bytes(data):
 @pytest.mark.parametrize("literal", ["1e400", "-1e400"])
 def test_recv_rejects_overflow_to_infinity(literal):
     with pytest.raises(ValueError):
-        _recv_bytes(('{"n":' + literal + '}\n').encode("ascii"))
+        _recv_bytes(('{"n":' + literal + "}\n").encode("ascii"))
 
 
 def test_depth_boundary_is_identical_on_send_and_receive():
@@ -267,7 +298,7 @@ def test_depth_boundary_is_identical_on_send_and_receive():
     assert 40 < ok < 70
     good = frames.canonical(_nest(ok)) + b"\n"
     assert _recv_bytes(good) == _nest(ok)
-    bad = (b'{"x":' + b"[" * (ok + 1) + b"0" + b"]" * (ok + 1) + b"}\n")
+    bad = b'{"x":' + b"[" * (ok + 1) + b"0" + b"]" * (ok + 1) + b"}\n"
     with pytest.raises(ValueError):
         _recv_bytes(bad)
     with pytest.raises(ValueError):
